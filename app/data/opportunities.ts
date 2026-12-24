@@ -21,7 +21,7 @@ export type LocationMode = 'Canada' | 'Online' | 'Worldwide';
 export type OpportunityFormat = 'Online' | 'In person' | 'Hybrid';
 export type OpportunityCost = 'Free' | 'Paid' | 'Varies';
 export type OrganizerCountry = 'Canada' | 'United States' | 'International';
-export type OpportunityStatus = 'Open' | 'Rolling' | 'Next cycle';
+export type OpportunityStatus = 'Open' | 'Rolling' | 'Next cycle' | 'Deadline passed';
 
 export type OpportunityCoordinates = {
   lat: number;
@@ -59,7 +59,8 @@ export type Opportunity = {
   featured?: boolean;
 };
 
-export const catalogUpdatedAt = '2026-09-27';
+export const catalogUpdatedAt = '2026-12-24';
+const septemberExpansionVerifiedAt = '2026-09-27';
 const existingRecordsVerifiedAt = '2026-09-20';
 
 export const supportedProvinces = [
@@ -113,7 +114,8 @@ const annual = (label: string): DeadlineInfo => ({ kind: 'cycle', label });
 const rolling = (label: string): DeadlineInfo => ({ kind: 'rolling', label });
 const dated = (date: string, label: string): DeadlineInfo => ({ kind: 'date', date, label });
 
-export function getOpportunityStatus(opportunity: Opportunity): OpportunityStatus {
+export function getOpportunityStatus(opportunity: Opportunity, deadlinePassed = false): OpportunityStatus {
+  if (deadlinePassed) return 'Deadline passed';
   if (opportunity.deadline.kind === 'rolling') return 'Rolling';
   if (opportunity.deadline.kind === 'cycle') return 'Next cycle';
   return 'Open';
@@ -164,6 +166,7 @@ const cityCoordinates: Record<string, OpportunityCoordinates> = {
 };
 
 export function getOpportunityCoordinates(opportunity: Opportunity) {
+  if (getOpportunityFormat(opportunity) === 'Online') return undefined;
   if (opportunity.coordinates) return opportunity.coordinates;
   return Object.entries(cityCoordinates).find(([city]) => opportunity.city.includes(city))?.[1];
 }
@@ -174,6 +177,11 @@ const makeOpportunity = (opportunity: Omit<Opportunity, 'lastVerified'>): Opport
 });
 
 const makeCurrentOpportunity = (opportunity: Omit<Opportunity, 'lastVerified'>): Opportunity => ({
+  ...opportunity,
+  lastVerified: septemberExpansionVerifiedAt,
+});
+
+const refreshedOpportunity = (opportunity: Omit<Opportunity, 'lastVerified'>): Opportunity => ({
   ...opportunity,
   lastVerified: catalogUpdatedAt,
 });
@@ -293,53 +301,53 @@ export const opportunities: Opportunity[] = [
     deadline: annual('April contest · annual cycle'),
     applyUrl: 'https://cemc.uwaterloo.ca/contests',
   }),
-  makeOpportunity({
+  refreshedOpportunity({
     id: 'fermat-mathematics-contest',
     title: 'Fermat Mathematics Contest',
     provider: 'University of Waterloo CEMC',
     type: 'Competition',
     summary: 'A friendly, challenging contest that invites students to stretch their algebra, geometry, and number sense.',
     eligibility: 'Designed for Grade 11 students, with participation through a school.',
-    grades: [10, 11, 12],
-    studyFocus: ['Mathematics'],
-    province: 'National',
-    city: 'Online / school-based',
-    locationMode: 'Online',
-    locationLabel: 'Online through Canadian schools',
-    deadline: annual('February contest · annual cycle'),
-    applyUrl: 'https://cemc.uwaterloo.ca/contests',
-  }),
-  makeOpportunity({
-    id: 'pascal-mathematics-contest',
-    title: 'Pascal Mathematics Contest',
-    provider: 'University of Waterloo CEMC',
-    type: 'Competition',
-    summary: 'An accessible introduction to mathematical contest thinking for students in the earlier high-school years.',
-    eligibility: 'Designed for Grade 9 students; schools administer the contest.',
-    grades: [9, 10],
-    studyFocus: ['Mathematics'],
-    province: 'National',
-    city: 'Online / school-based',
-    locationMode: 'Online',
-    locationLabel: 'Online through Canadian schools',
-    deadline: annual('February contest · annual cycle'),
-    applyUrl: 'https://cemc.uwaterloo.ca/contests',
-  }),
-  makeOpportunity({
-    id: 'cayley-mathematics-contest',
-    title: 'Cayley Mathematics Contest',
-    provider: 'University of Waterloo CEMC',
-    type: 'Competition',
-    summary: 'A creative mathematics contest for students who enjoy patterns, logic, and questions with more than one path in.',
-    eligibility: 'Designed for Grade 10 students; registration is handled through schools.',
     grades: [9, 10, 11],
     studyFocus: ['Mathematics'],
     province: 'National',
     city: 'Online / school-based',
     locationMode: 'Online',
     locationLabel: 'Online through Canadian schools',
-    deadline: annual('February contest · annual cycle'),
-    applyUrl: 'https://cemc.uwaterloo.ca/contests',
+    deadline: dated('2027-02-09', 'February 9, 2027 · Canadian school ordering deadline'),
+    applyUrl: 'https://cemc.uwaterloo.ca/contests/pcf',
+  }),
+  refreshedOpportunity({
+    id: 'pascal-mathematics-contest',
+    title: 'Pascal Mathematics Contest',
+    provider: 'University of Waterloo CEMC',
+    type: 'Competition',
+    summary: 'An accessible introduction to mathematical contest thinking for students in the earlier high-school years.',
+    eligibility: 'Designed for Grade 9 students; schools administer the contest.',
+    grades: [9],
+    studyFocus: ['Mathematics'],
+    province: 'National',
+    city: 'Online / school-based',
+    locationMode: 'Online',
+    locationLabel: 'Online through Canadian schools',
+    deadline: dated('2027-02-09', 'February 9, 2027 · Canadian school ordering deadline'),
+    applyUrl: 'https://cemc.uwaterloo.ca/contests/pcf',
+  }),
+  refreshedOpportunity({
+    id: 'cayley-mathematics-contest',
+    title: 'Cayley Mathematics Contest',
+    provider: 'University of Waterloo CEMC',
+    type: 'Competition',
+    summary: 'A creative mathematics contest for students who enjoy patterns, logic, and questions with more than one path in.',
+    eligibility: 'Designed for Grade 10 students; registration is handled through schools.',
+    grades: [9, 10],
+    studyFocus: ['Mathematics'],
+    province: 'National',
+    city: 'Online / school-based',
+    locationMode: 'Online',
+    locationLabel: 'Online through Canadian schools',
+    deadline: dated('2027-02-09', 'February 9, 2027 · Canadian school ordering deadline'),
+    applyUrl: 'https://cemc.uwaterloo.ca/contests/pcf',
   }),
   makeOpportunity({
     id: 'hypatia-mathematics-contest',
@@ -488,7 +496,7 @@ export const opportunities: Opportunity[] = [
     deadline: annual('Annual fall/winter cycle'),
     applyUrl: 'https://rotmancommerce.utoronto.ca/future-students/on-campus-events/the-boardroom/',
   }),
-  makeOpportunity({
+  refreshedOpportunity({
     id: 'breakthrough-junior-challenge',
     title: 'Breakthrough Junior Challenge',
     provider: 'Breakthrough Prize Foundation',
@@ -503,6 +511,7 @@ export const opportunities: Opportunity[] = [
     locationLabel: 'Online · open to Canadian students',
     deadline: annual('September 15 · annual cycle'),
     applyUrl: 'https://breakthroughjuniorchallenge.org/',
+    format: 'Online',
     featured: true,
   }),
   makeOpportunity({
@@ -1342,20 +1351,20 @@ export const opportunities: Opportunity[] = [
     applyUrl: 'https://bestschoolyearever.ca/about-the-contest/',
   }),
 
-  makeOpportunity({
+  refreshedOpportunity({
     id: 'horatio-alger-canadian-scholarship',
     title: 'Horatio Alger Canadian Scholarships',
     provider: 'Horatio Alger Association of Canada',
     type: 'Scholarship',
     summary: 'Need-based scholarships and support for students who have shown perseverance while overcoming adversity.',
-    eligibility: 'Canadian Grade 11 students with financial need and a plan for post-secondary study.',
+    eligibility: 'Full-time Grade 11 students across Canada and eligible graduating students in Quebec. Applicants must show financial need, perseverance through adversity, and a plan for post-secondary study.',
     grades: [11, 12],
     studyFocus: ['Any field', 'Social impact'],
     province: 'National',
     city: 'All provinces and territories',
     locationMode: 'Canada',
     locationLabel: 'Open across Canada',
-    deadline: dated('2027-03-31', 'March 31, 2027'),
+    deadline: dated('2027-03-31', 'January 1 to March 31, 2027'),
     applyUrl: 'https://horatioalger.ca/scholarships-and-services/scholarships/',
     featured: true,
   }),
@@ -2684,21 +2693,22 @@ export const opportunities: Opportunity[] = [
     deadline: annual('Applications typically close in spring'),
     applyUrl: 'https://www.ulethbridge.ca/node/2982',
   }),
-  makeOpportunity({
+  refreshedOpportunity({
     id: 'sickkids-star-and-ssure',
     title: 'SickKids High School Research Pathways',
     provider: 'The Hospital for Sick Children',
     type: 'Internship',
-    summary: 'Research training routes for high-school students, including the Student Advancement Research internship and summer research roles.',
-    eligibility: 'Eligibility depends on the specific StAR or SSuRe stream, grade, and post-secondary transition timing.',
+    summary: 'Two research pathways at SickKids: a six-week StAR placement and summer research positions with individual labs through SSuRe.',
+    eligibility: 'StAR serves eligible Black, Filipino, and Indigenous high school students. SSuRe accepts final-year high school students who will start an undergraduate program the following fall. Check each route for its requirements.',
     grades: [11, 12],
     studyFocus: ['Biology & health', 'Computer science'],
     province: 'Ontario',
     city: 'Toronto, ON',
     locationMode: 'Canada',
     locationLabel: 'Research placements in Toronto',
-    deadline: annual('Program-specific winter/spring cycle'),
-    applyUrl: 'https://www.sickkids.ca/en/research/research-training-centre/summer-research-program/',
+    deadline: annual('Application dates vary by route and research lab'),
+    applyUrl: 'https://www.sickkids.ca/en/learning/patient-family-education/kids-science/',
+    eligibilityUrl: 'https://www.sickkids.ca/en/research/research-training-centre/summer-research-program',
     featured: true,
   }),
   makeOpportunity({
@@ -3648,7 +3658,7 @@ export const opportunities: Opportunity[] = [
     city: 'All Alberta communities',
     locationMode: 'Canada',
     locationLabel: 'Alberta school-nominated award',
-    deadline: dated('2027-03-01', 'March 1, 2027 · 2027 intake opens'),
+    deadline: annual('2027 intake opens March 1 · check the organizer for the closing date'),
     applyUrl: 'https://www.alberta.ca/alberta-centennial-award',
   }),
   makeOpportunity({
@@ -3808,7 +3818,7 @@ export const opportunities: Opportunity[] = [
     city: 'Online / North America',
     locationMode: 'Worldwide',
     locationLabel: 'Online application for eligible students in Canada and the United States',
-    deadline: dated('2027-01-01', '2027 applications begin January 1'),
+    deadline: annual('2027 applications begin January 1 · check the organizer for the closing date'),
     applyUrl: 'https://tallclubfoundation.org/scholarship/scholarship/',
   }),
   makeCurrentOpportunity({
@@ -3861,21 +3871,23 @@ export const opportunities: Opportunity[] = [
     applyUrl: 'https://www.theearthprize.org/',
     featured: true,
   }),
-  makeOpportunity({
+  refreshedOpportunity({
     id: 'bow-seat-ocean-awareness-contest',
-    title: 'Bow Seat Ocean Awareness Contest',
-    provider: 'Bow Seat Ocean Awareness Programs',
+    title: 'Bow Seat Blue Planet Awareness Contest',
+    provider: 'Bow Seat Creative Action for Conservation',
     type: 'Competition',
     summary: 'A worldwide creative contest where teens respond to ocean and climate themes through art, writing, film, music, and poetry.',
-    eligibility: 'Teens worldwide in the published age range, including Canadian high-school students; entries must follow the annual theme and category rules.',
+    eligibility: 'Ages 11–18 worldwide, including Canada. An adult sponsor is required, and entrants must not have started post-secondary studies.',
     grades: [9, 10, 11, 12],
     studyFocus: ['Arts & design', 'Environment', 'Biology & health'],
     province: 'Online / worldwide',
     city: 'Online',
     locationMode: 'Worldwide',
     locationLabel: 'Creative contest open to teens worldwide',
-    deadline: annual('2027 theme announced in September · annual contest'),
-    applyUrl: 'https://bowseat.org/programs/ocean-awareness-contest/contest-overview/',
+    deadline: dated('2027-06-07', 'June 7, 2027 at 11:59 p.m. ET'),
+    applyUrl: 'https://bowseat.org/programs/blue-planet-awareness-contest/contest-overview/',
+    format: 'Online',
+    organizerCountry: 'United States',
   }),
   makeOpportunity({
     id: 'scholastic-art-writing-awards',
@@ -5160,17 +5172,175 @@ export const opportunities: Opportunity[] = [
     travelRequired: true,
     featured: true,
   }),
+  refreshedOpportunity({
+    id: 'scihigh-quinn-family-summer-internship',
+    title: 'SciHigh Quinn Family Summer Internship',
+    provider: 'Lunenfeld-Tanenbaum Research Institute',
+    type: 'Internship',
+    summary: 'An eight-week paid summer placement with a research team at Sinai Health.',
+    eligibility: 'Grades 11–12, age 16 by the start, and completed Grade 11 biology and chemistry. Must be legally entitled to work in Canada and meet Sinai Health onboarding requirements.',
+    grades: [11, 12],
+    studyFocus: ['Biology & health'],
+    province: 'Ontario',
+    city: 'Toronto',
+    locationMode: 'Canada',
+    locationLabel: 'Mount Sinai or Hennick Bridgepoint Hospital, Toronto',
+    deadline: annual('Applications open mid-January 2027'),
+    applyUrl: 'https://scihigh.ca/students/internships/',
+    format: 'In person',
+  }),
+  refreshedOpportunity({
+    id: 'hamilton-health-research-bursary',
+    title: 'Secondary School Health Research Bursary',
+    provider: 'Hamilton Health Sciences',
+    type: 'Internship',
+    summary: 'A seven-week summer research placement in Hamilton with a $1,500 bursary upon completion.',
+    eligibility: 'Grades 11–12 with a science teacher, department head, or principal nomination. Grade 11 applicants must plan to study science, and Grade 12 applicants need an offer for a health or life sciences program.',
+    grades: [11, 12],
+    studyFocus: ['Biology & health'],
+    province: 'Ontario',
+    city: 'Hamilton',
+    locationMode: 'Canada',
+    locationLabel: 'Full-time summer placement in Hamilton',
+    deadline: dated('2027-03-12', 'March 12, 2027 at 4 p.m.'),
+    applyUrl: 'https://www.hamiltonhealthsciences.ca/research-innovation/research/',
+    eligibilityUrl: 'https://www.hamiltonhealthsciences.ca/wp-content/uploads/2025/02/Bursary-Guildelines-2027-FINAL.pdf',
+    format: 'In person',
+  }),
+  refreshedOpportunity({
+    id: 'brilliant-blue-canada',
+    title: 'Brilliant Blue Canadian National Competition',
+    provider: 'Brilliant Labs',
+    type: 'Competition',
+    summary: 'Teams develop solutions in marine renewable energy, autonomous marine systems, or ocean health.',
+    eligibility: 'Students ages 12–18 compete in teams of two to five with two adult advisers. Members can attend different schools.',
+    grades: [9, 10, 11, 12],
+    studyFocus: ['Environment', 'Engineering', 'Computer science'],
+    province: 'National',
+    city: 'Canada',
+    locationMode: 'Canada',
+    locationLabel: 'Canadian national round',
+    deadline: annual('2027 registration closes in March · check the organizer for the date'),
+    applyUrl: 'https://brilliantblue.org/canada',
+  }),
+  refreshedOpportunity({
+    id: 'linux-open-source-student-innovation-challenge',
+    title: 'Open Source Student Innovation Challenge',
+    provider: 'Linux Association of Canada',
+    type: 'Competition',
+    summary: 'Build an open-source project that addresses a real problem. Selected projects may be shown at Open Source Week in Saskatoon.',
+    eligibility: 'The Junior Innovators division covers Grades 7–12 or equivalent. Enter solo or in a team of up to four.',
+    grades: [9, 10, 11, 12],
+    studyFocus: ['Computer science', 'Engineering', 'Social impact'],
+    province: 'National',
+    city: 'Saskatoon showcase',
+    locationMode: 'Canada',
+    locationLabel: 'Canada-wide entries · selected showcase in Saskatoon',
+    deadline: dated('2027-03-31', 'March 31, 2027 · registration deadline'),
+    applyUrl: 'https://linuxassociation.ca/student-innovation-challenge/',
+  }),
+  refreshedOpportunity({
+    id: 'canadian-young-physicists-tournament',
+    title: 'Canadian Young Physicists’ Tournament',
+    provider: 'CaYPT Organizing Committee',
+    type: 'Competition',
+    summary: 'Investigate open-ended physics problems and defend your results in team discussions.',
+    eligibility: 'Teams of three to five pre-university students with one adult leader. Students studying in Canada may enter, with separate citizenship or permanent-residency rules for representing Canada internationally.',
+    grades: [9, 10, 11, 12],
+    studyFocus: ['Mathematics', 'Engineering'],
+    province: 'Online / worldwide',
+    city: 'Online',
+    locationMode: 'Worldwide',
+    locationLabel: '2027 tournament held online',
+    deadline: annual('Tentative registration deadline January 10, 2027'),
+    applyUrl: 'https://caypt.org/caypt-2027/',
+    format: 'Online',
+    organizerCountry: 'Canada',
+  }),
+  refreshedOpportunity({
+    id: 'bc-housing-education-awards',
+    title: 'BC Housing Education Awards',
+    provider: 'BC Housing',
+    type: 'Scholarship',
+    summary: 'Bursaries and awards for eligible households to help pay for post-secondary or vocational education in British Columbia.',
+    eligibility: 'Eligible graduating students must be at least 17, live in a household receiving qualifying BC Housing support, and register for a recognized B.C. program in September.',
+    grades: [12],
+    studyFocus: ['Any field'],
+    province: 'British Columbia',
+    city: 'Province-wide',
+    locationMode: 'Canada',
+    locationLabel: 'For students studying at eligible B.C. institutions',
+    deadline: annual('Annual January launch · April 30 at 2 p.m. deadline'),
+    applyUrl: 'https://www.bchousing.org/housing-assistance/tenant-programs-resources/education-awards-program',
+    format: 'Online',
+  }),
+  refreshedOpportunity({
+    id: 'sarm-rural-student-scholarship',
+    title: 'SARM Rural Student Scholarship',
+    provider: 'Saskatchewan Association of Rural Municipalities and University of Saskatchewan',
+    type: 'Scholarship',
+    summary: 'Two $1,500 awards for graduating students connected to Saskatchewan rural municipalities.',
+    eligibility: 'Grade 12 students who completed their last two high school years in Saskatchewan. A parent or guardian must own or rent land and pay taxes to a rural municipality. Check the organizer’s post-secondary study requirements.',
+    grades: [12],
+    studyFocus: ['Any field'],
+    province: 'Saskatchewan',
+    city: 'Rural municipalities across Saskatchewan',
+    locationMode: 'Canada',
+    locationLabel: 'Saskatchewan rural communities',
+    deadline: dated('2027-01-15', 'January 15, 2027 before midnight CST'),
+    applyUrl: 'https://cchsa-ccssma.usask.ca/aghealth/documents/scholarship-docs/2026-27-sarm-scholarship-digital.pdf',
+    format: 'Online',
+  }),
+  refreshedOpportunity({
+    id: 'access-credit-union-tell-us-your-story',
+    title: 'Access Credit Union Tell Us Your Story Scholarship',
+    provider: 'Access Credit Union',
+    type: 'Scholarship',
+    summary: 'Graduating students can submit a written or video story about how their experiences reflect the credit union’s values.',
+    eligibility: 'Students graduating from Grade 12 who plan to attend a recognized post-secondary institution. Check the next intake for all eligibility and award details.',
+    grades: [12],
+    studyFocus: ['Any field', 'Social impact'],
+    province: 'Manitoba',
+    city: 'Manitoba',
+    locationMode: 'Canada',
+    locationLabel: 'Manitoba credit union scholarship',
+    deadline: annual('2026 cycle closed · check the organizer for the next intake'),
+    applyUrl: 'https://accesscu.ca/en/about/community/scholarships',
+    format: 'Online',
+  }),
+  refreshedOpportunity({
+    id: 'fredericton-community-foundation-athletic-bursaries',
+    title: 'Fredericton Community Foundation Athletic Bursaries',
+    provider: 'Fredericton Community Foundation',
+    type: 'Scholarship',
+    summary: 'Four $1,000 bursaries selected by athletic staff at participating high schools.',
+    eligibility: 'Student-athletes at Central New Brunswick Academy, Fredericton High School, Leo Hayes High School, or Stanley Consolidated School. Ask your school about its selection process.',
+    grades: [12],
+    studyFocus: ['Any field'],
+    province: 'New Brunswick',
+    city: 'Fredericton area',
+    locationMode: 'Canada',
+    locationLabel: 'Four participating schools in New Brunswick',
+    deadline: annual('Check with your school’s athletic department'),
+    applyUrl: 'https://www.fredfdn.ca/scholarships',
+  }),
 ];
+
+function isCalendarDate(value: string | undefined) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().startsWith(value);
+}
 
 const catalogErrors = opportunities.flatMap((opportunity) => {
   const errors: string[] = [];
   if (!opportunity.id || !opportunity.title || !opportunity.provider || !opportunity.summary || !opportunity.eligibility) errors.push('missing required text');
   if (!opportunity.applyUrl.startsWith('https://')) errors.push('application URL must use HTTPS');
-  if (!opportunity.lastVerified) errors.push('missing verification date');
+  if (!isCalendarDate(opportunity.lastVerified)) errors.push('invalid verification date');
   if (!opportunity.grades.length || opportunity.grades.some((grade) => grade < 9 || grade > 12)) errors.push('grades must be between 9 and 12');
   if (!supportedProvinces.includes(opportunity.province as (typeof supportedProvinces)[number])) errors.push(`unsupported province: ${opportunity.province}`);
   if (opportunity.studyFocus.some((focus) => !supportedStudyFocuses.includes(focus))) errors.push('unsupported study focus');
-  if (opportunity.deadline.kind === 'date' && (!opportunity.deadline.date || opportunity.deadline.date < catalogUpdatedAt)) errors.push('dated deadline is missing or expired');
+  if (opportunity.deadline.kind === 'date' && !isCalendarDate(opportunity.deadline.date)) errors.push('invalid dated deadline');
   return errors.map((error) => `${opportunity.id}: ${error}`);
 });
 

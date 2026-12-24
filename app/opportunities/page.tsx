@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import OpportunityDirectory from '../components/opportunity-directory';
 import { SiteFooter, SiteHeader } from '../components/site-chrome';
 import {
@@ -10,22 +11,30 @@ import {
 } from '../data/opportunities';
 import { getSavedOpportunityState } from '@/lib/saved-opportunities';
 import { getPublishedRoleOpportunities } from '@/lib/role-submissions';
+import { catalogToday, hasPassedDeadline } from '../data/catalog-filters';
 
 export const dynamic = 'force-dynamic';
+export const metadata: Metadata = {
+  title: 'Explore opportunities | MaplePath',
+  alternates: { canonical: '/opportunities' },
+};
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const opportunityTypes: OpportunityType[] = supportedOpportunityTypes;
 const grades = [9, 10, 11, 12];
 
 function values(value: string | string[] | undefined) {
-  return value === undefined ? [] : Array.isArray(value) ? value : [value];
+  return value === undefined ? [] : Array.isArray(value) ? [...new Set(value)] : [value];
 }
 
 export default async function OpportunitiesPage({ searchParams }: { searchParams: SearchParams }) {
   const query = await searchParams;
-  const { user, savedIds } = await getSavedOpportunityState();
-  const publishedRoles = await getPublishedRoleOpportunities();
-  const catalog = [...opportunities, ...publishedRoles];
+  const [{ user, savedIds }, publishedRoles] = await Promise.all([
+    getSavedOpportunityState(),
+    getPublishedRoleOpportunities(),
+  ]);
+  const today = catalogToday();
+  const catalog = [...opportunities, ...publishedRoles].filter((item) => !hasPassedDeadline(item, today));
   const initialTypes = values(query.type).filter((value): value is OpportunityType =>
     opportunityTypes.includes(value as OpportunityType),
   );
@@ -43,7 +52,9 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
     <>
       <SiteHeader />
       <OpportunityDirectory
+        key={JSON.stringify(query)}
         catalog={catalog}
+        initialView={query.view === 'map' ? 'map' : 'list'}
         initialSavedIds={savedIds}
         isAuthenticated={Boolean(user)}
         initialTypes={initialTypes}

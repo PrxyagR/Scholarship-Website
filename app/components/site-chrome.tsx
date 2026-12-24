@@ -2,6 +2,7 @@
 import { catalogUpdatedAt } from '../data/opportunities';
 import { FloatingDock } from './floating-dock';
 import { MobileMenu } from './mobile-menu';
+import { DesktopNav } from './desktop-nav';
 import { MapleLeafIcon, TreelineSilhouette } from './brand-motif';
 import { createClient } from '@/lib/supabase/server';
 
@@ -32,28 +33,19 @@ export async function SiteHeader() {
 
   return (
     <>
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="site-header">
         <a className="brand group" href="/" aria-label="MaplePath home">
           <BrandMark />
           <span>MaplePath</span>
         </a>
-        <nav className="desktop-nav" aria-label="Primary navigation">
-          <a href="/opportunities">Explore catalog</a>
-          <a href="/dashboard">My dashboard</a>
-          <a href="/roadmap">Roadmap</a>
-          <a href="/saved">Saved</a>
-          <a href="/how-it-works">How it works</a>
-          <a href="/about">About</a>
-        </nav>
+        <DesktopNav />
         <a className="header-auth-link" href={isAuthenticated ? '/account' : '/sign-in'}>
           {isAuthenticated ? 'Account' : 'Sign in'}
         </a>
-        <a className="header-button" href="/opportunities">
-          Browse catalog <span aria-hidden="true">↗</span>
-        </a>
         <MobileMenu isAuthenticated={isAuthenticated} />
       </header>
-      <FloatingDock isAuthenticated={isAuthenticated} />
+      <FloatingDock />
     </>
   );
 }
@@ -76,7 +68,7 @@ export function SiteFooter() {
       <div className="footer-bottom-row">
         <span className="flex items-center gap-1.5">
           <MapleLeafIcon className="h-3.5 w-3.5 text-[var(--maple-border)] inline shrink-0" />
-          <span>Catalog updated {displayDate(catalogUpdatedAt)} · Hand-reviewed weekly</span>
+          <span>Catalog updated {displayDate(catalogUpdatedAt)}</span>
         </span>
         <div className="footer-links">
           <a href="/opportunities">Directory</a>
@@ -85,6 +77,7 @@ export function SiteFooter() {
           <a href="/saved">Saved</a>
           <a href="/how-it-works">How it works</a>
           <a href="/about">About</a>
+          <a href="/submit-role">Suggest a role</a>
           <a href="/privacy">Privacy</a>
         </div>
       </div>

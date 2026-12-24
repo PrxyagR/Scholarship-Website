@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-html-link-for-pages */
-import { catalogUpdatedAt, opportunities } from '../data/opportunities';
+import { catalogUpdatedAt } from '../data/opportunities';
 import { Eyebrow, SiteFooter, SiteHeader, displayDate } from '../components/site-chrome';
 import { MapleWatermark, MapleTreeEmblem } from '../components/brand-motif';
 
@@ -7,7 +7,7 @@ export default function AboutPage() {
   return (
     <>
       <SiteHeader />
-      <main className="editorial-page-container">
+      <main id="main-content" tabIndex={-1} className="editorial-page-container">
         {/* Hero Banner */}
         <section className="editorial-hero-banner relative overflow-hidden">
           <MapleWatermark className="right-0 top-0 w-96 h-full text-[var(--spruce-primary)]" opacity={0.06} />
@@ -77,7 +77,7 @@ export default function AboutPage() {
               <div className="principle-box-icon">✓</div>
               <h3>Verified Legitimacy</h3>
               <p>
-                Every listing is verified to be hosted by accredited Canadian universities, registered charities, established nonprofits, or government initiatives. We do not accept unverified commercial promotions or lead-generation scams.
+                We look for a named organizer, clear eligibility, and an official application link. Listings include local programs, Canadian institutions, and international opportunities that accept Canadian students.
               </p>
             </div>
 
@@ -85,7 +85,7 @@ export default function AboutPage() {
               <div className="principle-box-icon">📅</div>
               <h3>Active Maintenance</h3>
               <p>
-                We conduct weekly audits to ensure dead links are corrected, expired cycles are archived, and new seasonal opportunities are promptly added to the active index.
+                We update the catalog as organizers announce new cycles. Each listing shows its review date, and listings with past dated deadlines leave the active catalog.
               </p>
             </div>
           </div>
@@ -98,7 +98,7 @@ export default function AboutPage() {
               <Eyebrow>Get Started</Eyebrow>
               <h2>Find an opportunity worth pursuing</h2>
               <p>
-                Explore our directory of {opportunities.length}+ vetted opportunities and take the next step in your high school journey.
+                Explore the directory by grade, location, or interest.
               </p>
               <a className="secondary-button" href="/opportunities">
                 Browse all opportunities <span aria-hidden="true">↗</span>

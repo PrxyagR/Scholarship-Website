@@ -120,7 +120,6 @@ export function FilterPanel({
   onClose,
   mobile = false,
   hasExternalFilters = false,
-  totalCount,
 }: {
   selectedTypes: OpportunityType[];
   setSelectedTypes: Dispatch<SetStateAction<OpportunityType[]>>;
@@ -144,7 +143,6 @@ export function FilterPanel({
   onClose?: () => void;
   mobile?: boolean;
   hasExternalFilters?: boolean;
-  totalCount?: number;
 }) {
   const toggle = <T,>(value: T, setter: Dispatch<SetStateAction<T[]>>) => {
     setter((current) =>
@@ -261,15 +259,6 @@ export function FilterPanel({
         onToggle={(value) => toggle(value as string, setSelectedProvinces)}
       />
 
-      {mobile && (
-        <div style={{ marginTop: '24px' }}>
-          <button className="mobile-filter-done-btn" type="button" onClick={onClose}>
-            {totalCount !== undefined
-              ? `Show ${totalCount} ${totalCount === 1 ? 'Opportunity' : 'Opportunities'} →`
-              : 'Apply filters'}
-          </button>
-        </div>
-      )}
     </div>
   );
 }

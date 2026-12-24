@@ -30,6 +30,9 @@ import { OpportunityCard } from './opportunity-card';
 import { OpportunityMap } from './opportunity-map';
 import { displayDate, Eyebrow } from './site-chrome';
 import { MapleWatermark, MapleTreeEmblem, MapleLeafIcon } from './brand-motif';
+import { matchesProvince, matchesStudyFocus } from '../data/catalog-filters';
+
+const RESULT_BATCH_SIZE = 24;
 
 export default function OpportunityDirectory({
   catalog = opportunities,
@@ -39,6 +42,7 @@ export default function OpportunityDirectory({
   initialGrades = [],
   initialProvinces = [],
   initialFocuses = [],
+  initialView = 'list',
 }: {
   catalog?: Opportunity[];
   initialSavedIds?: string[];
@@ -47,6 +51,7 @@ export default function OpportunityDirectory({
   initialGrades?: number[];
   initialProvinces?: string[];
   initialFocuses?: StudyFocus[];
+  initialView?: 'list' | 'map';
 }) {
   const [query, setQuery] = useState('');
   const [showScrollToTop, setShowScrollToTop] = useState(false);
@@ -61,13 +66,16 @@ export default function OpportunityDirectory({
   const [selectedOrganizerCountries, setSelectedOrganizerCountries] = useState<OrganizerCountry[]>([]);
   const [selectedCity, setSelectedCity] = useState('');
   const [sortBy, setSortBy] = useState<'recommended' | 'deadline' | 'recent'>('recommended');
-  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [viewMode, setViewMode] = useState(initialView);
+  const [expandedResults, setExpandedResults] = useState<{ matches: Opportunity[]; limit: number }>();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [returnTo, setReturnTo] = useState('/opportunities');
   const mobileFilterTriggerRef = useRef<HTMLButtonElement>(null);
   const mobileFilterSheetRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    setReturnTo(window.location.pathname + window.location.search);
     const updateScrollButton = () => {
       const shouldShow = window.scrollY > 520;
       setShowScrollToTop((current) => current === shouldShow ? current : shouldShow);
@@ -80,6 +88,7 @@ export default function OpportunityDirectory({
 
   // Focus search input with '/' or 'Cmd+K' / 'Ctrl+K'
   useEffect(() => {
+    if (mobileFiltersOpen) return;
     const handleShortcut = (e: KeyboardEvent) => {
       const activeTag = document.activeElement?.tagName;
       if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
@@ -92,7 +101,7 @@ export default function OpportunityDirectory({
     };
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
-  }, []);
+  }, [mobileFiltersOpen]);
 
   const closeMobileFilters = useCallback(() => {
     setMobileFiltersOpen(false);
@@ -178,16 +187,13 @@ export default function OpportunityDirectory({
         .toLowerCase();
       const searchMatches = !queryTerms.length || queryTerms.every((term) => searchable.includes(term));
       const typeMatches = !selectedTypes.length || selectedTypes.includes(opportunity.type);
-      const provinceMatches =
-        !selectedProvinces.length ||
-        selectedProvinces.includes(opportunity.province) ||
-        (opportunity.province === 'National' && !selectedProvinces.includes('National')) ||
-        (opportunity.province === 'Multiple provinces' && !selectedProvinces.includes('National'));
+      const provinceMatches = !selectedProvinces.length ||
+        selectedProvinces.some((province) => matchesProvince(opportunity, province));
       const gradeMatches =
         !selectedGrades.length || selectedGrades.some((grade) => opportunity.grades.includes(grade));
       const focusMatches =
         !selectedFocuses.length ||
-        selectedFocuses.some((focus) => opportunity.studyFocus.includes(focus));
+        selectedFocuses.some((focus) => matchesStudyFocus(opportunity, focus));
       const locationMatches =
         !selectedLocations.length || selectedLocations.includes(opportunity.locationMode);
       const normalizedCity = selectedCity.trim().toLowerCase();
@@ -244,6 +250,11 @@ export default function OpportunityDirectory({
     catalog,
   ]);
 
+  const visibleCount = expandedResults?.matches === filteredOpportunities
+    ? expandedResults.limit
+    : RESULT_BATCH_SIZE;
+  const savedIds = useMemo(() => new Set(initialSavedIds), [initialSavedIds]);
+
   const activeFiltersCount =
     (query ? 1 : 0) +
     selectedTypes.length +
@@ -294,7 +305,6 @@ export default function OpportunityDirectory({
     setSelectedOrganizerCountries,
     onReset: resetFilters,
     hasExternalFilters: Boolean(query || selectedCity),
-    totalCount: filteredOpportunities.length,
   } satisfies {
     selectedTypes: OpportunityType[];
     setSelectedTypes: Dispatch<SetStateAction<OpportunityType[]>>;
@@ -316,11 +326,10 @@ export default function OpportunityDirectory({
     setSelectedOrganizerCountries: Dispatch<SetStateAction<OrganizerCountry[]>>;
     onReset: () => void;
     hasExternalFilters?: boolean;
-    totalCount?: number;
   };
 
   return (
-    <main className="directory-page-wrapper">
+    <main id="main-content" tabIndex={-1} className="directory-page-wrapper">
       {/* Page Header */}
       <section className="page-header-banner relative overflow-hidden">
         <MapleWatermark className="right-0 top-0 w-96 h-full text-[var(--spruce-primary)]" opacity={0.06} />
@@ -330,14 +339,11 @@ export default function OpportunityDirectory({
             <h1>
               Explore opportunities for <em>Canadian students</em>
             </h1>
-            <p style={{ marginTop: '10px', color: 'var(--ink-soft)', fontSize: '15px' }}>
-              Filter by grade, study focus, location, format, cost, and availability to find verified options for high school students.
-            </p>
+            <p className="directory-intro">Find scholarships, internships, competitions, and more for students in grades 9–12.</p>
           </div>
           <div className="page-header-aside">
             <span className="page-header-count">
               {catalog.length}
-              <small>+</small>
             </span>
             <span>Curated listings</span>
             <span style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>
@@ -349,19 +355,9 @@ export default function OpportunityDirectory({
 
       {/* Directory Content Area */}
       <section className="directory-body-wrapper">
-        <div className="directory-community-callout">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-            <span className="eyebrow">Make the directory more useful</span>
-            <strong style={{ fontSize: '14.5px', color: 'var(--ink)' }}>Plan your next step or share a youth role.</strong>
-          </div>
-          <div className="directory-community-actions">
-            <a className="secondary-button" href="/roadmap">Build a roadmap <span aria-hidden="true">↗</span></a>
-            <a className="text-link" href="/submit-role">Suggest a role <span aria-hidden="true">↗</span></a>
-          </div>
-        </div>
         <div className="directory-layout-grid">
           {/* Desktop Filter Sidebar */}
-          <aside className="desktop-filters-sidebar">
+          <aside className="desktop-filters-sidebar" aria-label="Opportunity filters" tabIndex={0}>
             <FilterPanel {...filterProps} />
           </aside>
 
@@ -369,16 +365,16 @@ export default function OpportunityDirectory({
           <div className="directory-main-results">
             {/* Search Input Bar + Mobile Trigger */}
             <div className="search-filter-bar">
-              <label className="search-input-box">
+              <div className="search-input-box">
                 <span className="search-icon-decor flex items-center justify-center" aria-hidden="true">
                   <MapleLeafIcon className="h-3.5 w-3.5 text-[var(--maple-primary)]" />
                 </span>
-                <span className="sr-only">Search opportunities</span>
                 <input
                   ref={searchInputRef}
                   className="search-input-field"
                   type="search"
-                  placeholder="Search by name, organization, or keywords... (Press / to search)"
+                  aria-label="Search opportunities"
+                  placeholder="Search by name, provider, or keyword"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
@@ -391,13 +387,16 @@ export default function OpportunityDirectory({
                   <button
                     type="button"
                     className="clear-search-btn"
-                    onClick={() => setQuery('')}
+                    onClick={() => {
+                      setQuery('');
+                      searchInputRef.current?.focus();
+                    }}
                     aria-label="Clear search text"
                   >
                     ×
                   </button>
                 )}
-              </label>
+              </div>
 
               <button
                 ref={mobileFilterTriggerRef}
@@ -405,6 +404,8 @@ export default function OpportunityDirectory({
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
                 aria-label="Open filter options"
+                aria-expanded={mobileFiltersOpen}
+                aria-haspopup="dialog"
               >
                 <span aria-hidden="true">☷</span>
                 <span>Filters</span>
@@ -589,23 +590,19 @@ export default function OpportunityDirectory({
                   </select>
                 </label>
 
-                <div className="directory-view-toggle" role="tablist" aria-label="Choose catalog view">
+                <div className="directory-view-toggle" role="group" aria-label="Catalog view">
                   <button
                     type="button"
-                    role="tab"
                     className={viewMode === 'list' ? 'is-active' : ''}
-                    aria-selected={viewMode === 'list'}
-                    tabIndex={viewMode === 'list' ? 0 : -1}
+                    aria-pressed={viewMode === 'list'}
                     onClick={() => setViewMode('list')}
                   >
                     <span aria-hidden="true">☰</span> List
                   </button>
                   <button
                     type="button"
-                    role="tab"
                     className={viewMode === 'map' ? 'is-active' : ''}
-                    aria-selected={viewMode === 'map'}
-                    tabIndex={viewMode === 'map' ? 0 : -1}
+                    aria-pressed={viewMode === 'map'}
                     onClick={() => setViewMode('map')}
                   >
                     <span aria-hidden="true">🗺</span> Map
@@ -616,19 +613,39 @@ export default function OpportunityDirectory({
 
             {/* Cards Grid or Empty State */}
             {viewMode === 'map' && filteredOpportunities.length > 0 ? (
-              <OpportunityMap opportunities={filteredOpportunities} />
+              <OpportunityMap opportunities={filteredOpportunities} onShowList={() => setViewMode('list')} />
             ) : filteredOpportunities.length > 0 ? (
-              <div className="opportunities-grid">
-                {filteredOpportunities.map((opportunity) => (
-                  <OpportunityCard
-                    key={opportunity.id}
-                    opportunity={opportunity}
-                    initialSaved={initialSavedIds.includes(opportunity.id)}
-                    isAuthenticated={isAuthenticated}
-                    returnTo="/opportunities"
-                  />
-                ))}
-              </div>
+              <>
+                <div className="opportunities-grid" id="catalog-results">
+                  {filteredOpportunities.slice(0, visibleCount).map((opportunity) => (
+                    <OpportunityCard
+                      key={opportunity.id}
+                      opportunity={opportunity}
+                      initialSaved={savedIds.has(opportunity.id)}
+                      isAuthenticated={isAuthenticated}
+                      returnTo={returnTo}
+                    />
+                  ))}
+                </div>
+                <div className="catalog-pagination">
+                  <p role="status">Showing {Math.min(visibleCount, filteredOpportunities.length)} of {filteredOpportunities.length}</p>
+                  {visibleCount < filteredOpportunities.length && (
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      aria-controls="catalog-results"
+                      onClick={() => {
+                        setExpandedResults({ matches: filteredOpportunities, limit: visibleCount + RESULT_BATCH_SIZE });
+                        window.requestAnimationFrame(() => {
+                          document.querySelectorAll<HTMLAnchorElement>('#catalog-results .card-title-heading a')[visibleCount]?.focus();
+                        });
+                      }}
+                    >
+                      Show more opportunities
+                    </button>
+                  )}
+                </div>
+              </>
             ) : (
               <div className="empty-directory-box">
                 <div className="w-24 h-24 mb-3 flex items-center justify-center">
@@ -672,6 +689,13 @@ export default function OpportunityDirectory({
                 mobile
                 onClose={closeMobileFilters}
               />
+            </div>
+            <div className="mobile-filter-sheet-footer">
+              <button className="mobile-filter-done-btn" type="button" onClick={closeMobileFilters}>
+                {filteredOpportunities.length === 0
+                  ? 'See results'
+                  : `Show ${filteredOpportunities.length} ${filteredOpportunities.length === 1 ? 'opportunity' : 'opportunities'}`}
+              </button>
             </div>
           </div>
         </div>

@@ -5,15 +5,7 @@ import { usePathname } from 'next/navigation';
 
 import { MapleLeafIcon } from './brand-motif';
 
-interface FloatingDockProps {
-  isAuthenticated?: boolean;
-}
-
-/**
- * Mobile-only bottom tab bar for quick thumb-reach navigation on phones.
- * On desktop (screens >= 768px), navigation is exclusively handled by the primary top SiteHeader.
- */
-export function FloatingDock({}: FloatingDockProps) {
+export function FloatingDock() {
   const pathname = usePathname();
 
   const mobileItems = [
@@ -74,28 +66,17 @@ export function FloatingDock({}: FloatingDockProps) {
   return (
     <nav
       aria-label="Mobile navigation bar"
-      className="fixed bottom-0 left-0 right-0 z-50 flex md:hidden items-center justify-around border-t border-[var(--border-subtle)] bg-white/95 px-2 py-1.5 backdrop-blur-lg"
-      style={{
-        paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))',
-      }}
+      className="mobile-bottom-toolbar"
     >
       {mobileItems.map((item) => (
         <Link
           key={item.href}
           href={item.href}
-          className={`flex flex-1 flex-col items-center justify-center py-1 text-center transition-colors ${
-            item.active
-              ? 'text-[var(--maple-primary)] font-semibold'
-              : 'text-[var(--ink-muted)] hover:text-[var(--ink-strong)]'
-          }`}
+          aria-current={item.active ? 'page' : undefined}
+          className="mobile-bottom-toolbar-link"
         >
-          <div className="relative">
-            {item.icon}
-            {item.active && (
-              <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-[var(--maple-primary)]" />
-            )}
-          </div>
-          <span className="mt-0.5 text-[10px] tracking-tight">{item.label}</span>
+          <span className="mobile-bottom-toolbar-icon" aria-hidden="true">{item.icon}</span>
+          <span>{item.label}</span>
         </Link>
       ))}
     </nav>

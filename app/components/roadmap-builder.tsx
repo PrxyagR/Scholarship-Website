@@ -68,7 +68,7 @@ export default function RoadmapBuilder({
   }
 
   return (
-    <main className="roadmap-page-wrapper">
+    <main id="main-content" tabIndex={-1} className="roadmap-page-wrapper">
       <section className="roadmap-hero relative overflow-hidden">
         <MapleWatermark className="right-0 top-0 w-80 h-full text-[var(--spruce-primary)]" opacity={0.06} />
         <div className="relative z-10">

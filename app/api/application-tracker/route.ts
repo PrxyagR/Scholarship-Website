@@ -65,7 +65,7 @@ export async function PATCH(request: NextRequest) {
     body.note === undefined
       ? currentRecord?.note ?? ''
       : typeof body.note === 'string'
-        ? body.note.trim().slice(0, 500)
+        ? body.note.slice(0, 500)
         : null;
 
   if (note === null) return NextResponse.json({ error: 'invalid_note' }, { status: 400 });

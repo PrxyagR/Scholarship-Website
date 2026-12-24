@@ -6,6 +6,7 @@ import { MapleWatermark, MapleTreeEmblem } from '../components/brand-motif';
 import { opportunities } from '../data/opportunities';
 import { getSavedOpportunityState } from '@/lib/saved-opportunities';
 import { getPublishedRoleOpportunities } from '@/lib/role-submissions';
+import { catalogToday, hasPassedDeadline } from '../data/catalog-filters';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +15,7 @@ export default async function SavedOpportunitiesPage() {
   if (!user) redirect('/sign-in?message=saved-required&next=%2Fsaved');
 
   const catalog = [...opportunities, ...(await getPublishedRoleOpportunities())];
+  const today = catalogToday();
 
   const savedOpportunities = savedIds
     .map((savedId) => catalog.find((opportunity) => opportunity.id === savedId))
@@ -22,7 +24,7 @@ export default async function SavedOpportunitiesPage() {
   return (
     <>
       <SiteHeader />
-      <main className="saved-page-wrapper">
+      <main id="main-content" tabIndex={-1} className="saved-page-wrapper">
         <section className="saved-page-header relative overflow-hidden">
           <MapleWatermark className="right-0 top-0 w-80 h-full text-[var(--maple-primary)]" opacity={0.06} />
           <div className="relative z-10">
@@ -42,7 +44,7 @@ export default async function SavedOpportunitiesPage() {
             <div>
               <Eyebrow>Your list</Eyebrow>
               <h2 id="saved-list-heading" className="font-serif text-xl font-bold text-[var(--ink-strong)]">
-                Active opportunities ({savedOpportunities.length})
+                Your shortlist ({savedOpportunities.length})
               </h2>
             </div>
             <Link className="secondary-button" href="/opportunities">
@@ -67,6 +69,7 @@ export default async function SavedOpportunitiesPage() {
                   key={opportunity.id}
                   opportunity={opportunity}
                   initialSaved={true}
+                  deadlinePassed={hasPassedDeadline(opportunity, today)}
                   isAuthenticated={Boolean(user)}
                   returnTo="/saved"
                 />

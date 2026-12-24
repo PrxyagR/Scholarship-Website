@@ -14,7 +14,7 @@ export function AuthShell({
   return (
     <>
       <SiteHeader />
-      <main className="auth-page">
+      <main id="main-content" tabIndex={-1} className="auth-page">
         <div className="auth-shell">
           <div className="auth-intro">
             <Eyebrow>{eyebrow}</Eyebrow>

@@ -7,17 +7,14 @@ import {
 import { typeMeta } from './components/opportunity-card';
 import { SaveOpportunityButton } from './components/save-opportunity-button';
 import { Eyebrow, SiteFooter, SiteHeader, displayDate } from './components/site-chrome';
-import { MapleLeafCanvas } from './components/maple-leaf-canvas';
 import { InteractiveMatchFinder } from './components/interactive-match-finder';
 import { FaqAccordion } from './components/faq-accordion';
 import { TreeGrowthStage, MapleLeafIcon } from './components/brand-motif';
 import { getSavedOpportunityState } from '@/lib/saved-opportunities';
+import { getPublishedRoleOpportunities } from '@/lib/role-submissions';
+import { catalogToday, hasPassedDeadline, matchesProvince } from './data/catalog-filters';
 
 export const dynamic = 'force-dynamic';
-
-const featuredOpportunities = opportunities
-  .filter((opportunity) => opportunity.featured)
-  .slice(0, 4);
 
 // Public-domain provincial and territorial flag SVGs sourced from Wikimedia Commons.
 const provinceFlagAssets = [
@@ -93,62 +90,53 @@ function OpportunityTeaser({
 }
 
 export default async function Home() {
-  const { user, savedIds } = await getSavedOpportunityState();
-  const scholarshipCount = opportunities.filter((o) => o.type === 'Scholarship').length;
-  const competitionCount = opportunities.filter((o) => o.type === 'Competition').length;
-  const internshipCount = opportunities.filter((o) => o.type === 'Internship').length;
-  const programCount = opportunities.filter(
+  const [{ user, savedIds }, publishedRoles] = await Promise.all([
+    getSavedOpportunityState(),
+    getPublishedRoleOpportunities(),
+  ]);
+  const today = catalogToday();
+  const catalog = [...opportunities, ...publishedRoles].filter((item) => !hasPassedDeadline(item, today));
+  const scholarshipCount = catalog.filter((o) => o.type === 'Scholarship').length;
+  const competitionCount = catalog.filter((o) => o.type === 'Competition').length;
+  const internshipCount = catalog.filter((o) => o.type === 'Internship').length;
+  const programCount = catalog.filter(
     (o) => o.type === 'Program' || o.type === 'Youth role',
   ).length;
 
-  const spotlightOpportunity =
-    opportunities.find((o) => o.id === 'loran-scholarship') ?? opportunities[0];
+  const spotlightOpportunity = catalog
+    .filter((item) => item.featured && item.deadline.date)
+    .sort((a, b) => (a.deadline.date ?? '').localeCompare(b.deadline.date ?? ''))[0] ?? catalog[0];
+  const featuredOpportunities = catalog.filter((item) => item.featured && item !== spotlightOpportunity).slice(0, 4);
   const spotlightMeta = typeMeta[spotlightOpportunity.type];
   const roadmapHref = user ? '/roadmap' : '/sign-in?message=roadmap-required&next=%2Froadmap';
   const dashboardHref = user ? '/dashboard' : '/sign-in?message=dashboard-required&next=%2Fdashboard';
 
   return (
-    <main>
+    <>
       <SiteHeader />
+      <main id="main-content" tabIndex={-1}>
 
-      {/* Hero Section with Interactive Maple Leaf Canvas */}
       <div className="maple-hero-container">
-        <MapleLeafCanvas />
-
-        <section className="home-hero relative z-10">
+        <section className="home-hero home-hero-editorial relative z-10">
           <div className="flex flex-col lg:grid lg:grid-cols-12 lg:gap-10 items-stretch">
 
             {/* Hero Left: Copy (Order 1 on mobile, 7 cols on desktop) */}
             <div className="hero-copy order-1 lg:col-span-7 flex flex-col justify-between">
               <div>
-                <div className="hero-status-pill">
-                  <span className="status-dot flex-shrink-0" aria-hidden="true" />
-                  <span className="hidden sm:inline">🍁 Canada’s Free Student Directory · Grades 9–12 · Verified Weekly</span>
-                  <span className="sm:hidden">🍁 Free Student Directory · Grades 9–12</span>
-                </div>
+                <Eyebrow>Canada’s opportunity directory · Grades 9–12</Eyebrow>
 
-                <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[var(--ink-strong)] leading-[1.14]">
-                  Find Canada’s Best High-School Opportunities.
+                <h1 className="home-display-title">
+                  Find your next <em>opportunity.</em>
                 </h1>
 
                 <p className="hero-description text-base sm:text-lg text-[var(--ink-body)] leading-relaxed mt-3">
-                  A verified, friction-free directory of scholarships, research internships, academic competitions, and youth councils across all 10 provinces & 3 territories. 100% free and open.
+                  Explore scholarships, internships, competitions, and youth programs open to Canadian high school students.
                 </p>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-[var(--ink-muted)]">
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--forest)] flex-shrink-0" />
-                  All 10 provinces & 3 territories
-                </span>
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--forest)] flex-shrink-0" />
-                  Browse listings without an account
-                </span>
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--forest)] flex-shrink-0" />
-                  Direct official host portals
-                </span>
+              <div className="home-hero-actions">
+                <a className="primary-button" href="/opportunities">Browse all {catalog.length} listings</a>
+                <a className="text-link" href="#find-a-match">Find a match</a>
               </div>
             </div>
 
@@ -156,10 +144,7 @@ export default async function Home() {
             <div className="order-3 lg:order-2 lg:col-span-5 mt-6 lg:mt-0">
               <div className="hero-card" aria-label="Directory pulse and spotlight">
                 <div className="hero-card-header">
-                  <span className="hero-card-title">Directory Spotlight</span>
-                  <span className="hero-card-status">
-                    <span className="status-dot" /> Verified Active
-                  </span>
+                  <span className="hero-card-title">From the directory</span>
                 </div>
 
                 {/* Spotlight Card Preview */}
@@ -169,7 +154,6 @@ export default async function Home() {
                       <span aria-hidden="true">{spotlightMeta.icon}</span>
                       {spotlightMeta.label}
                     </span>
-                    <span className="hero-spotlight-badge">Major Award</span>
                   </div>
 
                   <h2 className="hero-spotlight-title">
@@ -181,7 +165,7 @@ export default async function Home() {
                   <div className="hero-spotlight-footer">
                     <div>
                       <span style={{ color: 'var(--ink-muted)', fontSize: '11.5px', display: 'block' }}>
-                        Deadline
+                        Application timeline
                       </span>
                       <strong style={{ color: 'var(--forest)', fontSize: '12.5px' }}>
                         {spotlightOpportunity.deadline.label}
@@ -205,7 +189,7 @@ export default async function Home() {
                 {/* Live Catalog Metrics */}
                 <div className="hero-card-stats">
                   <div className="hero-stat-item">
-                    <span className="hero-stat-number">{opportunities.length}</span>
+                    <span className="hero-stat-number">{catalog.length}</span>
                     <span className="hero-stat-label">Total Listings</span>
                   </div>
                   <div className="hero-stat-item">
@@ -216,7 +200,7 @@ export default async function Home() {
                     <span className="hero-stat-number">
                       {competitionCount + internshipCount + programCount}
                     </span>
-                    <span className="hero-stat-label">Contests & Interns</span>
+                    <span className="hero-stat-label">Other opportunities</span>
                   </div>
                 </div>
 
@@ -228,8 +212,8 @@ export default async function Home() {
             </div>
 
             {/* Instant Match Navigator: Order 2 on mobile (immediate search), Spans 12 cols on desktop */}
-            <div className="order-2 lg:order-3 lg:col-span-12 mt-4 lg:mt-6">
-              <InteractiveMatchFinder catalog={opportunities} />
+            <div id="find-a-match" className="order-2 lg:order-3 lg:col-span-12 mt-6 lg:mt-8">
+              <InteractiveMatchFinder catalog={catalog} />
             </div>
 
           </div>
@@ -380,11 +364,11 @@ export default async function Home() {
           <div>
             <Eyebrow>Integrated Toolkit</Eyebrow>
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--ink-strong)]">
-              Free Tools to Plan, Track, and Win
+              Tools to plan your applications
             </h2>
           </div>
           <p className="section-header-intro">
-            MaplePath provides high-utility planning tools designed specifically for Canadian high-school workflows.
+            Use a free account to save opportunities and keep your plans together.
           </p>
         </div>
 
@@ -402,16 +386,13 @@ export default async function Home() {
                 Interactive High-School Journey Roadmap
               </h3>
               <p className="mt-2 text-sm sm:text-base text-[var(--ink-body)] leading-relaxed max-w-xl">
-                Plot your entire secondary school strategy before senior year panic sets in. Group opportunities into Grade 9 through Grade 12 milestones, monitor prerequisite competitions, and balance academic contests with summer internships.
+                Get a plan based on your grade, interests, and available time. Sign in to save it and return later.
               </p>
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <a href={roadmapHref} className="primary-button">
                 {user ? 'Open Roadmap Builder' : 'Sign in to build my roadmap'}
               </a>
-              <span className="text-sm text-[var(--ink-muted)]">
-                Your personalized plan is saved to your account so you can return to it later.
-              </span>
             </div>
           </div>
 
@@ -422,10 +403,10 @@ export default async function Home() {
                 Never Miss a Date
               </span>
               <h3 className="mt-3 font-serif text-xl font-bold text-[var(--ink-strong)]">
-                1-Click Calendar Sync (.ics)
+                Deadline calendar
               </h3>
               <p className="mt-2 text-sm text-[var(--ink-body)] leading-relaxed">
-                Export saved scholarship and internship deadlines directly to Apple Calendar, Google Calendar, or Outlook with alert reminders.
+                Sign in to download upcoming dates from your saved list as an .ics file for your calendar.
               </p>
             </div>
             <div className="mt-6">
@@ -445,12 +426,12 @@ export default async function Home() {
                 Geographic Map Explorer
               </h3>
               <p className="mt-2 text-sm text-[var(--ink-body)] leading-relaxed">
-                Explore hospital placements, university laboratories, and regional youth councils plotted interactively across Canadian provinces with MapLibre.
+                Find opportunities with a mapped location, from university labs to local youth councils.
               </p>
             </div>
             <div className="mt-6">
               <a href="/opportunities?view=map" className="text-link">
-                Launch Canada Map →
+                Open opportunity map
               </a>
             </div>
           </div>
@@ -468,16 +449,13 @@ export default async function Home() {
                 Application Status & Private Draft Notes
               </h3>
               <p className="mt-2 text-sm sm:text-base text-[var(--ink-body)] leading-relaxed max-w-xl">
-                Track each opportunity through its lifecycle: from Saved to Drafting, Submitted, and Won. Store your private draft ideas, reference letter requests, and submission portal links in one organized student cockpit.
+                Sign in to track application progress and keep a private note for each saved opportunity.
               </p>
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <a href={dashboardHref} className="secondary-button">
                 {user ? 'Open Student Dashboard' : 'Sign in to use your dashboard'}
               </a>
-              <span className="text-sm text-[var(--ink-muted)]">
-                Your application progress and private notes stay in your account.
-              </span>
             </div>
           </div>
         </div>
@@ -499,7 +477,7 @@ export default async function Home() {
 
         <div className="province-pill-grid">
           {provinceFlagAssets.map(({ province, src }) => {
-            const count = opportunities.filter((opportunity) => opportunity.province === province).length;
+            const count = catalog.filter((opportunity) => matchesProvince(opportunity, province)).length;
 
             return (
               <a
@@ -519,12 +497,7 @@ export default async function Home() {
 
         <div className="province-coverage-grid" aria-label="Other location filters">
           {coverageFilters.map(({ province, label, icon }) => {
-            const count = opportunities.filter(
-              (opportunity) =>
-                opportunity.province === province ||
-                (province === 'National' && opportunity.locationMode === 'Canada') ||
-                (province === 'Online / worldwide' && opportunity.locationMode === 'Online'),
-            ).length;
+            const count = catalog.filter((item) => matchesProvince(item, province)).length;
 
             return (
               <a
@@ -572,7 +545,6 @@ export default async function Home() {
 
         <div className="feature-grid-four">
           <div className="feature-box">
-            <span className="feature-box-number">01 / AWARDS</span>
             <h3>Scholarships & Bursaries</h3>
             <p>
               Merit awards, community leadership grants, STEM scholarships, and bursaries open to Canadian secondary school students.
@@ -583,7 +555,6 @@ export default async function Home() {
           </div>
 
           <div className="feature-box">
-            <span className="feature-box-number">02 / CHALLENGES</span>
             <h3>Academic Competitions</h3>
             <p>
               Math olympiads, computing challenges, science fairs, writing contests, and business pitch competitions with national recognition.
@@ -594,7 +565,6 @@ export default async function Home() {
           </div>
 
           <div className="feature-box">
-            <span className="feature-box-number">03 / EXPERIENCE</span>
             <h3>Internships & Research</h3>
             <p>
               Summer lab placements, hospital internships, university mentorships, and nonprofit fellowships for motivated students.
@@ -605,13 +575,12 @@ export default async function Home() {
           </div>
 
           <div className="feature-box">
-            <span className="feature-box-number">04 / LEADERSHIP</span>
             <h3>Programs & Youth Roles</h3>
             <p>
               Youth government councils, summer leadership academies, civic programs, and community advocate positions.
             </p>
-            <a className="feature-box-link" href="/opportunities?type=Program">
-              Browse programs ({programCount}) <span aria-hidden="true">↗</span>
+            <a className="feature-box-link" href="/opportunities?type=Program&type=Youth%20role">
+              Browse programs and youth roles ({programCount})
             </a>
           </div>
         </div>
@@ -628,7 +597,7 @@ export default async function Home() {
               </h2>
             </div>
             <a className="text-link" href="/opportunities">
-              View all {opportunities.length} opportunities <span aria-hidden="true">↗</span>
+              View all {catalog.length} opportunities
             </a>
           </div>
 
@@ -668,12 +637,11 @@ export default async function Home() {
       <section className="guide-banner">
         <div className="guide-banner-card">
           <div>
-            <Eyebrow>Verification Guarantee</Eyebrow>
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[var(--ink-strong)]">
-              Always Verified with Official Host Portals
+              Check eligibility on the organizer’s site
             </h2>
             <p>
-              MaplePath is curated and audited by Canadian students and educators. We never link to essay mills, sweepstakes, or lead-generation portals. Every opportunity links directly to official host institutions.
+              Each listing includes an official link. Check the organizer’s current deadline, costs, and application instructions before applying.
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
               <a className="secondary-button" href="/how-it-works">
@@ -686,7 +654,7 @@ export default async function Home() {
           </div>
 
           <div className="guide-inner-note">
-            <span>Weekly Review Cycle</span>
+            <span>Catalog review</span>
             <strong>
               “We add and refresh opportunities using official sources. Check each listing’s verification date and eligibility notes before applying.”
             </strong>
@@ -697,7 +665,8 @@ export default async function Home() {
         </div>
       </section>
 
+      </main>
       <SiteFooter />
-    </main>
+    </>
   );
 }

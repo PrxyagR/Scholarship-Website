@@ -28,7 +28,7 @@ export default async function SubmitRolePage() {
   return (
     <>
       <SiteHeader />
-      <main className="submission-page-wrapper">
+      <main id="main-content" tabIndex={-1} className="submission-page-wrapper">
         <section className="submission-page-intro">
           <div>
             <span className="eyebrow"><span className="eyebrow-dot" />For organizations and students</span>

@@ -10,6 +10,7 @@ import {
 import { createClient } from '@/lib/supabase/server';
 import { getSavedOpportunityIds } from '@/lib/saved-opportunities';
 import { getPublishedRoleOpportunities } from '@/lib/role-submissions';
+import { catalogToday, hasPassedDeadline } from '../data/catalog-filters';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +32,9 @@ export default async function DashboardPage() {
 
   const initialTracker = getApplicationTracker(user);
 
-  const recommendations = getRecommendedOpportunities(profile, savedIds, catalog);
+  const today = catalogToday();
+  const activeCatalog = catalog.filter((item) => !hasPassedDeadline(item, today));
+  const recommendations = getRecommendedOpportunities(profile, savedIds, activeCatalog);
 
   return (
     <>
@@ -43,7 +46,8 @@ export default async function DashboardPage() {
         savedOpportunities={savedOpportunities}
         initialTracker={initialTracker}
         initialRecommendations={recommendations}
-        catalog={catalog}
+        catalog={activeCatalog}
+        today={today}
       />
       <SiteFooter />
     </>

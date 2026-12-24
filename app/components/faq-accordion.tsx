@@ -11,33 +11,33 @@ interface FaqItem {
 const FAQS: FaqItem[] = [
   {
     category: 'Access & Cost',
-    question: 'Is MaplePath really 100% free for Canadian students?',
+    question: 'Is MaplePath free?',
     answer:
-      'Yes, entirely free with no paywalls, locked tiers, or sponsored placement bias. We built MaplePath so every student across Canada—from Vancouver to St. John’s and the northern territories—has equal, friction-free access to merit awards, research programs, and youth councils regardless of their school budget or zip code.',
+      'Yes. Anyone can browse the directory. A free account lets you save listings, build a roadmap, and track applications. Some organizers charge a fee for their program or contest. Use the Cost filter to find free options.',
   },
   {
     category: 'Verification',
     question: 'How do you verify legitimacy and deadlines?',
     answer:
-      'Every listing in our directory is hand-audited with direct links to official institutional websites (.ca, .gc.ca, university portals, registered charities, and reputable research institutes). We actively weed out essay scraping mills, pay-to-play contests, and expired portals. Each card displays a clear "Verified" badge and date stamp.',
+      'Listings link to the organizer and show when MaplePath last reviewed them. Check the organizer’s instructions before applying, since dates, fees, and eligibility can change.',
   },
   {
     category: 'Younger Grades',
     question: 'Are there realistic opportunities for Grade 9 and Grade 10 students?',
     answer:
-      'Absolutely! While major university entrance scholarships target Grade 12, top summer programs (like Shad Canada, Kirkness Science, and Deep River), hackathons, national math competitions, and municipal youth advisory councils are specifically designed for Grade 9 and 10 students. Starting in junior grades builds the extracurricular foundation that makes senior applications stand out.',
+      'Yes. Try the Grade 9 or Grade 10 filter to find math contests, local youth councils, and summer programs. Check any age or school requirements in the listing.',
   },
   {
     category: 'Student Tools',
     question: 'How do the Roadmap and Calendar export features work?',
     answer:
-      'When you bookmark an opportunity, it automatically populates your Student Dashboard. From there, you can drag and drop roles into your personalized high-school Roadmap, record private draft notes, update submission statuses (Saved → Drafting → Submitted → Won), and click "Export to Calendar" to download an .ics file that syncs with Apple Calendar, Google Calendar, or Outlook.',
+      'Sign in to build and save a roadmap. Your dashboard lets you track progress and write private notes for saved opportunities. Download an .ics file from the dashboard and import it into your calendar to add upcoming deadlines.',
   },
   {
     category: 'Submissions',
     question: 'Can student-led clubs and nonprofits list their opportunities?',
     answer:
-      'Yes! We welcome youth non-profits, student clubs, and Canadian university labs to submit roles via our "Submit a Role" portal. Each submission is reviewed by our editorial team to ensure student safety, legitimate mentorship, and compliance with Canadian youth labor guidelines before being published.',
+      'Yes. Sign in and use “Suggest a role” to submit an opportunity with a link to the organizer. Suggestions stay private while they’re reviewed.',
   },
 ];
 

@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-html-link-for-pages */
-import { catalogUpdatedAt, opportunities } from '../data/opportunities';
+import { catalogUpdatedAt } from '../data/opportunities';
 import { Eyebrow, SiteFooter, SiteHeader, displayDate } from '../components/site-chrome';
 
 const steps = [
@@ -24,7 +24,7 @@ export default function HowItWorksPage() {
   return (
     <>
       <SiteHeader />
-      <main className="editorial-page-container">
+      <main id="main-content" tabIndex={-1} className="editorial-page-container">
         {/* Page Header */}
         <section className="editorial-hero-banner">
           <div className="editorial-hero-inner">
@@ -105,12 +105,12 @@ export default function HowItWorksPage() {
           <div className="guide-banner-card">
             <div>
               <Eyebrow>Curated & Reviewed</Eyebrow>
-              <h2>Maintained by weekly manual review</h2>
+              <h2>Check when a listing was reviewed</h2>
               <p>
-                Our team regularly audits active links, updates deadline schedules, and removes expired competitions so you can explore with confidence.
+                MaplePath shows a review date on each listing. Check the organizer’s website for changes to eligibility and deadlines.
               </p>
               <a className="secondary-button" href="/opportunities">
-                Explore the catalog ({opportunities.length}+ listings) <span aria-hidden="true">↗</span>
+                Explore the catalog
               </a>
             </div>
 

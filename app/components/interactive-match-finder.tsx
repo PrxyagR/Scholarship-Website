@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { matchesProvince, matchesStudyFocus } from '../data/catalog-filters';
 import {
   opportunities,
   supportedProvinces,
@@ -26,29 +27,8 @@ export function InteractiveMatchFinder({ catalog = opportunities }: InteractiveM
         if (!opp.grades.includes(selectedGrade)) return false;
       }
 
-      // Province filter (matches specific province OR national/online/multiple)
-      if (selectedProvince !== 'all') {
-        if (
-          opp.province !== selectedProvince &&
-          opp.province !== 'National' &&
-          opp.province !== 'Multiple provinces' &&
-          opp.locationMode !== 'Online'
-        ) {
-          return false;
-        }
-      }
-
-      // Focus filter (matches specific focus OR 'Any field')
-      if (selectedFocus !== 'all') {
-        if (
-          !opp.studyFocus.includes(selectedFocus) &&
-          !opp.studyFocus.includes('Any field')
-        ) {
-          return false;
-        }
-      }
-
-      return true;
+      return (selectedProvince === 'all' || matchesProvince(opp, selectedProvince))
+        && (selectedFocus === 'all' || matchesStudyFocus(opp, selectedFocus));
     });
   }, [catalog, selectedGrade, selectedProvince, selectedFocus]);
 
@@ -114,10 +94,10 @@ export function InteractiveMatchFinder({ catalog = opportunities }: InteractiveM
                   aria-label="Select student grade"
                 >
                   <option value="all">All Grades (9–12)</option>
-                  <option value="9">Grade 9 (Freshman)</option>
-                  <option value="10">Grade 10 (Sophomore)</option>
-                  <option value="11">Grade 11 (Junior)</option>
-                  <option value="12">Grade 12 (Graduating)</option>
+                  <option value="9">Grade 9</option>
+                  <option value="10">Grade 10</option>
+                  <option value="11">Grade 11</option>
+                  <option value="12">Grade 12</option>
                 </select>
                 <div className="match-finder-arrow">
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
@@ -202,13 +182,10 @@ export function InteractiveMatchFinder({ catalog = opportunities }: InteractiveM
           {/* 4. Action Button */}
           <div className="match-finder-col-action">
             <Link
-              href={targetHref}
+              href={matches.length ? targetHref : '/opportunities'}
               className="match-finder-btn"
             >
-              <span>Explore {matches.length} Matches</span>
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-              </svg>
+              <span>{matches.length ? `View ${matches.length} ${matches.length === 1 ? 'match' : 'matches'}` : 'Browse all opportunities'}</span>
             </Link>
           </div>
 
@@ -221,7 +198,7 @@ export function InteractiveMatchFinder({ catalog = opportunities }: InteractiveM
           <div className="match-finder-breakdown">
             <span className="match-finder-status">
               <span className="match-finder-pulse-dot" />
-              <span>{matches.length} Verified Listings Match</span>
+              <span role="status">{matches.length ? `${matches.length} matching ${matches.length === 1 ? 'listing' : 'listings'}` : 'No matches. Try a different grade, region, or interest.'}</span>
             </span>
 
             <span className="hidden sm:inline text-[var(--border-strong)]">·</span>

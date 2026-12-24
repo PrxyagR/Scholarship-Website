@@ -13,6 +13,7 @@ import { Eyebrow, SiteFooter, SiteHeader, displayDate } from '../../components/s
 import { MapleWatermark, MapleLeafIcon } from '../../components/brand-motif';
 import { getSavedOpportunityState } from '@/lib/saved-opportunities';
 import { getPublishedRoleOpportunities } from '@/lib/role-submissions';
+import { catalogToday, hasPassedDeadline } from '../../data/catalog-filters';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,6 +41,7 @@ export async function generateMetadata({ params }: OpportunityPageProps): Promis
   return {
     title,
     description: opportunity.summary,
+    alternates: { canonical: `/opportunities/${id}` },
     openGraph: {
       title,
       description: opportunity.summary,
@@ -62,13 +64,14 @@ export default async function OpportunityDetailPage({ params }: OpportunityPageP
 
   if (!opportunity) notFound();
 
+  const deadlinePassed = hasPassedDeadline(opportunity, catalogToday());
   const meta = typeMeta[opportunity.type];
   const { user, savedIds } = await getSavedOpportunityState();
 
   return (
     <>
       <SiteHeader />
-      <main className="detail-page-container">
+      <main id="main-content" tabIndex={-1} className="detail-page-container">
         {/* Back Link */}
         <a className="detail-back-link" href="/opportunities">
           <span aria-hidden="true">←</span> Back to all opportunities
@@ -123,7 +126,7 @@ export default async function OpportunityDetailPage({ params }: OpportunityPageP
                   {opportunity.deadline.kind === 'rolling'
                     ? 'Rolling review cycle'
                     : 'Check official page for exact cutoff'}{' '}
-                  · {getOpportunityStatus(opportunity)} · {getOpportunityCost(opportunity)} · {getOpportunityFormat(opportunity)}
+                  · {getOpportunityStatus(opportunity, deadlinePassed)} · {getOpportunityCost(opportunity)} · {getOpportunityFormat(opportunity)}
                 </span>
               </div>
             </div>
@@ -158,7 +161,9 @@ export default async function OpportunityDetailPage({ params }: OpportunityPageP
                 Open official program page <span aria-hidden="true">↗</span>
               </a>
               <p className="detail-apply-disclaimer">
-                MaplePath directs you to the official source. Always confirm current rules, deadlines, and registration instructions directly on the host website.
+                {deadlinePassed
+                  ? 'The listed deadline has passed. Check the organizer’s page for another application cycle.'
+                  : 'Confirm the current rules, deadline, and registration instructions on the organizer’s website.'}
               </p>
               {opportunity.eligibilityUrl && opportunity.eligibilityUrl !== opportunity.applyUrl ? (
                 <a className="text-link" href={opportunity.eligibilityUrl} target="_blank" rel="noreferrer">

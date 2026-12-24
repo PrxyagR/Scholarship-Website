@@ -25,11 +25,13 @@ export function OpportunityCard({
   initialSaved = false,
   isAuthenticated = false,
   returnTo = '/opportunities',
+  deadlinePassed = false,
 }: {
   opportunity: Opportunity;
   initialSaved?: boolean;
   isAuthenticated?: boolean;
   returnTo?: string;
+  deadlinePassed?: boolean;
 }) {
   const meta = typeMeta[opportunity.type];
 
@@ -41,14 +43,6 @@ export function OpportunityCard({
           {meta.label}
         </span>
         <div className="card-top-actions">
-          {opportunity.deadline.kind === 'rolling' ? (
-            <span className="card-urgency-pill urgency-rolling">⚡ Rolling</span>
-          ) : opportunity.deadline.kind === 'cycle' ? (
-            <span className="card-urgency-pill urgency-cycle">🔄 Annual cycle</span>
-          ) : (
-            <span className="card-urgency-pill urgency-open">📅 {opportunity.deadline.label}</span>
-          )}
-          {opportunity.featured && <span className="card-featured-pill">★ Featured</span>}
           <SaveOpportunityButton
             opportunityId={opportunity.id}
             opportunityTitle={opportunity.title}
@@ -87,7 +81,7 @@ export function OpportunityCard({
           <span className="card-meta-icon" aria-hidden="true">
             ◷
           </span>
-          <span>{opportunity.deadline.label} · {getOpportunityStatus(opportunity)}</span>
+          <span>{opportunity.deadline.label} · {getOpportunityStatus(opportunity, deadlinePassed)}</span>
         </div>
         <div className="card-meta-item">
           <span className="card-meta-icon" aria-hidden="true">

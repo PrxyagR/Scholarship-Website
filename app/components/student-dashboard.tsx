@@ -6,6 +6,7 @@ import type { Opportunity } from '../data/opportunities';
 import { OpportunityCard } from './opportunity-card';
 import { Eyebrow } from './site-chrome';
 import { MapleWatermark, MapleLeafIcon } from './brand-motif';
+import { hasPassedDeadline } from '../data/catalog-filters';
 import {
   getRecommendedOpportunities,
   studentFocusOptions,
@@ -85,11 +86,19 @@ function ApplicationRow({
   opportunity,
   record,
   onUpdate,
+  saving,
+  deadlinePassed,
 }: {
   opportunity: Opportunity;
   record: ApplicationRecord;
-  onUpdate: (opportunityId: string, update: { status?: ApplicationStatus; note?: string }, persist?: boolean) => void;
+  onUpdate: (opportunityId: string, update: { status: ApplicationStatus; note: string }) => Promise<void>;
+  saving: boolean;
+  deadlinePassed: boolean;
 }) {
+  const [status, setStatus] = useState(record.status);
+  const [note, setNote] = useState(record.note);
+  const changed = status !== record.status || note !== record.note;
+
   return (
     <article className="dashboard-opportunity-row">
       <div className="dashboard-opportunity-main">
@@ -99,7 +108,7 @@ function ApplicationRow({
         </h3>
         <p>{opportunity.provider}</p>
         <div className="dashboard-opportunity-meta">
-          <span>◷ {opportunity.deadline.label}</span>
+          <span>◷ {opportunity.deadline.label}{deadlinePassed ? ' · Deadline passed' : ''}</span>
           <span>⌖ {opportunity.locationLabel}</span>
         </div>
       </div>
@@ -113,8 +122,8 @@ function ApplicationRow({
         </div>
         <select
           className="dashboard-select"
-          value={record.status}
-          onChange={(event) => onUpdate(opportunity.id, { status: event.target.value as ApplicationStatus })}
+          value={status}
+          onChange={(event) => setStatus(event.target.value as ApplicationStatus)}
         >
           <option>Planning</option>
           <option>In progress</option>
@@ -124,18 +133,25 @@ function ApplicationRow({
       <div className="dashboard-note-field">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <label htmlFor={`note-${opportunity.id}`}>Private note</label>
-          <span style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>{record.note.length}/500</span>
+          <span style={{ fontSize: '11px', color: 'var(--ink-muted)' }}>{note.length}/500</span>
         </div>
         <textarea
           id={`note-${opportunity.id}`}
           className="dashboard-note-input"
-          value={record.note}
+          value={note}
           maxLength={500}
           placeholder="Add a reminder, question, or next step…"
-          onChange={(event) => onUpdate(opportunity.id, { note: event.target.value }, false)}
-          onBlur={(event) => onUpdate(opportunity.id, { note: event.target.value })}
+          onChange={(event) => setNote(event.target.value)}
         />
         <div className="dashboard-note-meta">
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={!changed || saving}
+            onClick={() => onUpdate(opportunity.id, { status, note })}
+          >
+            Save changes
+          </button>
           <a className="dashboard-inline-link" href={opportunity.applyUrl} target="_blank" rel="noreferrer">
             Official page ↗
           </a>
@@ -156,6 +172,7 @@ export default function StudentDashboard({
   initialTracker,
   initialRecommendations,
   catalog,
+  today,
 }: {
   userEmail: string;
   initialProfile: StudentProfile;
@@ -164,19 +181,22 @@ export default function StudentDashboard({
   initialTracker: ApplicationTracker;
   initialRecommendations: Opportunity[];
   catalog: Opportunity[];
+  today: string;
 }) {
   const [profile, setProfile] = useState(initialProfile);
   const [tracker, setTracker] = useState(initialTracker);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMessage, setProfileMessage] = useState('');
   const [trackerMessage, setTrackerMessage] = useState('');
+  const [savingApplication, setSavingApplication] = useState(false);
 
   const recommendations = useMemo(
     () => getRecommendedOpportunities(profile, savedIds, catalog),
     [profile, savedIds, catalog],
   );
   const visibleRecommendations = recommendations.length ? recommendations : initialRecommendations;
-  const datedSavedCount = savedOpportunities.filter((opportunity) => opportunity.deadline.date).length;
+  const upcomingSaved = savedOpportunities.filter((item) => item.deadline.date && !hasPassedDeadline(item, today));
+  const datedSavedCount = upcomingSaved.length;
   const profileReady = Boolean(profile.grade && profile.focuses.length);
 
   async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
@@ -196,7 +216,7 @@ export default function StudentDashboard({
         return;
       }
       if (!response.ok) throw new Error('profile update failed');
-      setProfileMessage('Saved. Your recommendations are updated for this session.');
+      setProfileMessage('Preferences saved.');
     } catch {
       setProfileMessage('We could not save those preferences. Please try again.');
     } finally {
@@ -206,40 +226,36 @@ export default function StudentDashboard({
 
   async function updateApplication(
     opportunityId: string,
-    update: { status?: ApplicationStatus; note?: string },
-    persist = true,
+    update: { status: ApplicationStatus; note: string },
   ) {
-    const previous = tracker;
-    const current = recordFor(tracker, opportunityId);
-    const nextRecord = {
-      ...current,
-      ...update,
-      updatedAt: new Date().toISOString(),
-    };
-    setTracker((currentTracker) => ({ ...currentTracker, [opportunityId]: nextRecord }));
-    setTrackerMessage('');
-    if (!persist) return;
+    if (savingApplication) return;
+    setSavingApplication(true);
+    setTrackerMessage('Saving application changes…');
 
     try {
       const response = await fetch('/api/application-tracker', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ opportunityId, ...nextRecord }),
+        body: JSON.stringify({ opportunityId, ...update }),
       });
-      const payload = (await response.json().catch(() => null)) as { redirectTo?: unknown } | null;
+      const payload = (await response.json().catch(() => null)) as { redirectTo?: unknown; record?: ApplicationRecord } | null;
       if (response.status === 401 && typeof payload?.redirectTo === 'string') {
         window.location.assign(payload.redirectTo);
         return;
       }
-      if (!response.ok) throw new Error('tracker update failed');
+      const record = payload?.record;
+      if (!response.ok || !record) throw new Error('tracker update failed');
+      setTracker((current) => ({ ...current, [opportunityId]: record }));
+      setTrackerMessage('Application changes saved.');
     } catch {
-      setTracker(previous);
-      setTrackerMessage('One update did not save. Please try again.');
+      setTrackerMessage('Your changes could not be saved. Try again.');
+    } finally {
+      setSavingApplication(false);
     }
   }
 
   return (
-    <main className="dashboard-page-wrapper">
+    <main id="main-content" tabIndex={-1} className="dashboard-page-wrapper">
       <section className="dashboard-header relative overflow-hidden">
         <MapleWatermark className="right-0 top-0 w-80 h-full text-[var(--spruce-primary)]" opacity={0.06} />
         <div className="relative z-10">
@@ -365,7 +381,7 @@ export default function StudentDashboard({
             </div>
             <div className="dashboard-calendar-stat">
               <strong>{datedSavedCount}</strong>
-              <span>saved opportunities with a dated deadline</span>
+              <span>saved opportunities with an upcoming deadline</span>
             </div>
             <p className="dashboard-panel-intro">
               Export your saved dates to Google Calendar, Apple Calendar, or any app that accepts an .ics file.
@@ -373,12 +389,12 @@ export default function StudentDashboard({
             <button
               className="secondary-button dashboard-calendar-button"
               type="button"
-              onClick={() => downloadCalendar(savedOpportunities)}
+              onClick={() => downloadCalendar(upcomingSaved)}
               disabled={!datedSavedCount}
             >
               Download .ics calendar <span aria-hidden="true">↓</span>
             </button>
-            {!datedSavedCount ? <p className="dashboard-helper-text">Save an opportunity with a dated deadline to enable the export.</p> : null}
+            {!datedSavedCount ? <p className="dashboard-helper-text">Save an opportunity with an upcoming deadline to enable the export.</p> : null}
           </section>
         </div>
 
@@ -391,7 +407,7 @@ export default function StudentDashboard({
             </div>
             <Link className="secondary-button" href="/saved">Manage saved list <span aria-hidden="true">↗</span></Link>
           </div>
-          {trackerMessage ? <p className="dashboard-tracker-message" role="alert">{trackerMessage}</p> : null}
+          <div className="dashboard-tracker-message" role="status">{trackerMessage}</div>
           {savedOpportunities.length ? (
             <div className="dashboard-opportunity-list">
               {savedOpportunities.map((opportunity) => (
@@ -400,6 +416,8 @@ export default function StudentDashboard({
                   opportunity={opportunity}
                   record={recordFor(tracker, opportunity.id)}
                   onUpdate={updateApplication}
+                  saving={savingApplication}
+                  deadlinePassed={hasPassedDeadline(opportunity, today)}
                 />
               ))}
             </div>
