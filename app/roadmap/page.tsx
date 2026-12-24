@@ -7,6 +7,7 @@ import { getRoadmapAnswers } from '@/lib/roadmap';
 import { getRecommendedOpportunities, getStudentProfile } from '@/lib/student-tools';
 import { createClient } from '@/lib/supabase/server';
 import { getPublishedRoleOpportunities } from '@/lib/role-submissions';
+import { catalogToday, hasPassedDeadline } from '../data/catalog-filters';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,8 @@ export default async function RoadmapPage() {
   const savedIds = getSavedOpportunityIds(user);
   const initialAnswers = getRoadmapAnswers(user);
 
-  const recommendations = getRecommendedOpportunities(profile, savedIds, catalog);
+  const today = catalogToday();
+  const recommendations = getRecommendedOpportunities(profile, savedIds, catalog.filter((item) => !hasPassedDeadline(item, today)));
 
   return (
     <>

@@ -254,6 +254,11 @@ export default function OpportunityDirectory({
     ? expandedResults.limit
     : RESULT_BATCH_SIZE;
   const savedIds = useMemo(() => new Set(initialSavedIds), [initialSavedIds]);
+  const [savedChanges, setSavedChanges] = useState<Record<string, boolean>>({});
+
+  function rememberSavedChange(opportunityId: string, saved: boolean) {
+    setSavedChanges((current) => ({ ...current, [opportunityId]: saved }));
+  }
 
   const activeFiltersCount =
     (query ? 1 : 0) +
@@ -621,9 +626,10 @@ export default function OpportunityDirectory({
                     <OpportunityCard
                       key={opportunity.id}
                       opportunity={opportunity}
-                      initialSaved={savedIds.has(opportunity.id)}
+                      initialSaved={savedChanges[opportunity.id] ?? savedIds.has(opportunity.id)}
                       isAuthenticated={isAuthenticated}
                       returnTo={returnTo}
+                      onSavedChange={rememberSavedChange}
                     />
                   ))}
                 </div>

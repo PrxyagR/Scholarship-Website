@@ -9,12 +9,14 @@ export function SaveOpportunityButton({
   initialSaved = false,
   isAuthenticated = false,
   returnTo = '/opportunities',
+  onSavedChange,
 }: {
   opportunityId: string;
   opportunityTitle: string;
   initialSaved?: boolean;
   isAuthenticated?: boolean;
   returnTo?: string;
+  onSavedChange?: (opportunityId: string, saved: boolean) => void;
 }) {
   const router = useRouter();
   const [saved, setSaved] = useState(initialSaved);
@@ -61,8 +63,9 @@ export function SaveOpportunityButton({
 
       const nextSaved = Boolean(payload?.saved);
       setSaved(nextSaved);
+      onSavedChange?.(opportunityId, nextSaved);
 
-      if (!nextSaved && ['/saved', '/dashboard'].includes(window.location.pathname)) {
+      if (['/saved', '/dashboard'].includes(window.location.pathname)) {
         router.refresh();
       }
     } catch {

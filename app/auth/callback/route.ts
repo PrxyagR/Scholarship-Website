@@ -13,19 +13,21 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get('code');
   const provider = searchParams.get('provider');
   const next = getSafeNextPath(searchParams.get('next'), '/account');
+  const signInError = (error: string) =>
+    redirectTo(request, `/sign-in?${new URLSearchParams({ error, next })}`);
 
   if (!code) {
-    return redirectTo(request, '/sign-in?error=confirm');
+    return signInError(searchParams.get('error') === 'access_denied' ? 'google-cancelled' : 'confirm');
   }
 
   const supabase = await createClient();
   if (!supabase) {
-    return redirectTo(request, '/sign-in?error=setup');
+    return signInError('setup');
   }
 
   const { error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
-    return redirectTo(request, '/sign-in?error=confirm');
+    return signInError('confirm');
   }
 
   const {

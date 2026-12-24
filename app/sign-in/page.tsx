@@ -16,11 +16,13 @@ function errorMessage(error: string | undefined) {
     case 'invalid':
       return 'That email and password combination did not work. If you just signed up, check your inbox for the confirmation email.';
     case 'confirm':
-      return 'This confirmation link is invalid or expired. Request a new password or sign-up email and try again.';
+      return 'This sign-in link is invalid or expired. Try signing in again or request a new email link.';
     case 'consent':
       return 'Please accept the privacy notice to continue with Google.';
     case 'google':
-      return 'Google sign-in is not available right now. Make sure the Google provider is enabled, then try again.';
+      return 'Google sign-in is temporarily unavailable. Try again or sign in with email.';
+    case 'google-cancelled':
+      return 'Google sign-in was cancelled. You can try again or sign in with email.';
     case 'setup':
       return 'Accounts are not connected to this deployment yet. Please try again after the site setup is complete.';
     default:

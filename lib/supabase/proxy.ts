@@ -1,6 +1,20 @@
 import { createServerClient } from '@supabase/ssr';
 import { type NextRequest, NextResponse } from 'next/server';
-import { getSupabaseConfig } from './config';
+import { getSiteUrl, getSupabaseConfig } from './config';
+
+const authEntryPaths = new Set(['/sign-in', '/sign-up', '/forgot-password']);
+const privatePaths = new Set(['/account', '/dashboard', '/saved', '/roadmap', '/submit-role', '/update-password']);
+
+function canonicalAuthEntry(request: NextRequest) {
+  if (!authEntryPaths.has(request.nextUrl.pathname)) return null;
+
+  const entryOrigin = new URL(getSiteUrl()).origin;
+  const { origin, hostname, pathname, search } = request.nextUrl;
+  if (origin === entryOrigin || ['localhost', '127.0.0.1', '[::1]'].includes(hostname)) return null;
+
+  // The OAuth verifier cookie must be set on the same origin as the callback.
+  return NextResponse.redirect(new URL(pathname + search, entryOrigin), 303);
+}
 
 function applySecurityHeaders(response: NextResponse, request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
@@ -41,10 +55,10 @@ function applySecurityHeaders(response: NextResponse, request: NextRequest) {
 
   if (
     request.nextUrl.pathname.startsWith('/api/') ||
-    ['/account', '/dashboard', '/saved'].some((path) =>
-      request.nextUrl.pathname.startsWith(path),
-    ) ||
-    request.nextUrl.pathname.startsWith('/admin/')
+    privatePaths.has(request.nextUrl.pathname) ||
+    authEntryPaths.has(request.nextUrl.pathname) ||
+    request.nextUrl.pathname.startsWith('/admin/') ||
+    request.nextUrl.pathname.startsWith('/auth/')
   ) {
     response.headers.set('Cache-Control', 'private, no-store');
   }
@@ -53,6 +67,9 @@ function applySecurityHeaders(response: NextResponse, request: NextRequest) {
 }
 
 export async function updateSession(request: NextRequest) {
+  const authRedirect = canonicalAuthEntry(request);
+  if (authRedirect) return applySecurityHeaders(authRedirect, request);
+
   let response = NextResponse.next({ request });
   const config = getSupabaseConfig();
 

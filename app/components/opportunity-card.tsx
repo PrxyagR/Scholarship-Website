@@ -26,12 +26,14 @@ export function OpportunityCard({
   isAuthenticated = false,
   returnTo = '/opportunities',
   deadlinePassed = false,
+  onSavedChange,
 }: {
   opportunity: Opportunity;
   initialSaved?: boolean;
   isAuthenticated?: boolean;
   returnTo?: string;
   deadlinePassed?: boolean;
+  onSavedChange?: (opportunityId: string, saved: boolean) => void;
 }) {
   const meta = typeMeta[opportunity.type];
 
@@ -49,6 +51,7 @@ export function OpportunityCard({
             initialSaved={initialSaved}
             isAuthenticated={isAuthenticated}
             returnTo={returnTo}
+            onSavedChange={onSavedChange}
           />
         </div>
       </div>
